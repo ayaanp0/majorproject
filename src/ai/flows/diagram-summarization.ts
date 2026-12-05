@@ -8,8 +8,9 @@
  * - DiagramSummarizationOutput - The return type for the summarizeDiagram function.
  */
 
-import {ai} from '@/ai/genkit';
+import {ai, AI_MODELS} from '@/ai/genkit';
 import {z} from 'genkit';
+import {withRetryModels} from '@/ai/retry';
 
 const DiagramSummarizationInputSchema = z.object({
   diagramCode: z
@@ -52,7 +53,9 @@ const diagramSummarizationFlow = ai.defineFlow(
     outputSchema: DiagramSummarizationOutputSchema,
   },
   async input => {
-    const {output} = await diagramSummarizationPrompt(input);
+    const {output} = await withRetryModels(AI_MODELS, model =>
+      diagramSummarizationPrompt(input, model ? {model} : undefined),
+    );
     return output!;
   }
 );

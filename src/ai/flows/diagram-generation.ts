@@ -10,8 +10,9 @@
  * - DiagramGenerationOutput - The return type for the generateDiagram function.
  */
 
-import {ai} from '@/ai/genkit';
+import {ai, AI_MODELS} from '@/ai/genkit';
 import {z} from 'genkit';
+import {withRetryModels} from '@/ai/retry';
 
 const DiagramGenerationInputSchema = z.object({
   prompt: z.string().describe("The user's request to either create or modify a diagram."),
@@ -92,7 +93,9 @@ const diagramGenerationFlow = ai.defineFlow(
     outputSchema: DiagramGenerationOutputSchema,
   },
   async input => {
-    const {output} = await diagramGenerationPrompt(input);
+    const {output} = await withRetryModels(AI_MODELS, model =>
+      diagramGenerationPrompt(input, model ? {model} : undefined),
+    );
     // Additional check to remove fences if AI still includes them, though the prompt should prevent it.
     if (output && output.diagramCode) {
         const fenceRegex = /^\s*```(?:mermaid)?\s*\n?([\s\S]*?)\n?\s*```\s*$/;

@@ -366,7 +366,8 @@ export const exportJSON = (
 };
 
 function convertForeignObjectLabelsToText(svg: string): string {
-  return svg.replace(
+  // Pass 1: node labels — replace the foreignObject with a centered <text>.
+  let out = svg.replace(
     /(<g[^>]*transform="translate\(([^,]+),\s*([^\)]+)\)"[^>]*>)([\s\S]*?)(<rect([^>]*)\/?>)([\s\S]*?)<foreignObject[^>]*width="([^"]+)" height="([^"]+)"[^>]*>[\s\S]*?<span[^>]*class="nodeLabel"[^>]*>(.*?)<\/span>[\s\S]*?<\/foreignObject>([\s\S]*?)<\/g>/g,
     (
       match,
@@ -402,4 +403,42 @@ function convertForeignObjectLabelsToText(svg: string): string {
       return `${gOpen}${beforeRect}${rectTag}${afterRect}<text x="${textX}" y="${textY}" font-family="Arial, sans-serif" font-size="16" fill="#222" text-anchor="middle" dominant-baseline="middle">${label}</text>${afterFO}</g>`;
     }
   );
+
+  // Pass 2: anything left (edge labels, notes, ...) — Canvg cannot render
+  // HTML inside <foreignObject>, so flatten it into plain <text> too.
+  out = out.replace(
+    /<foreignObject\b([^>]*)>([\s\S]*?)<\/foreignObject>/g,
+    (_match, attrs: string, content: string) => {
+      const attr = (name: string, fallback = 0) => {
+        const m = attrs.match(new RegExp(`${name}="([^"]+)"`));
+        return m ? Number(m[1]) || fallback : fallback;
+      };
+
+      const foX = attr("x");
+      const foY = attr("y");
+      const foWidth = attr("width", 100);
+      const foHeight = attr("height", 20);
+
+      // Keep only the visible text of the HTML label.
+      const text = content
+        .replace(/<br\s*\/?>/gi, " ")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!text) return "";
+
+      const escapeXml = (s: string) =>
+        s
+          .replace(/&(?!(amp|lt|gt|quot|#39);)/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+
+      return `<text x="${foX + foWidth / 2}" y="${foY + foHeight / 2}" font-family="Arial, sans-serif" font-size="14" fill="#222" text-anchor="middle" dominant-baseline="middle">${escapeXml(
+        text
+      )}</text>`;
+    }
+  );
+
+  return out;
 }

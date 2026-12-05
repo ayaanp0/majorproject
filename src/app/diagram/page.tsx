@@ -18,7 +18,7 @@ import ExportControls from "@/components/diagram/export-controls";
 import { generateDiagram } from "@/ai/flows/diagram-generation";
 import type { DiagramGenerationInput } from "@/ai/flows/diagram-generation";
 import { useToast } from "@/hooks/use-toast";
-import { renderMermaidDiagram } from "@/lib/mermaid-utils";
+import { renderMermaidDiagram, exportPNG } from "@/lib/mermaid-utils";
 import {
   ResizableHandle,
   ResizablePanel,
@@ -50,7 +50,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar } from "@/components/ui/avatar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Canvg } from "canvg";
 
 interface Message {
   role: "user" | "assistant" | string;
@@ -352,20 +351,7 @@ const handleExportPNG = async () => {
   if (!svgElement) return;
 
   const svgContent = new XMLSerializer().serializeToString(svgElement);
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-
-  const v = await Canvg.fromString(ctx, svgContent);
-  await v.render();
-
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "diagram.png";
-    link.click();
-  });
+  await exportPNG(svgContent, "diagram.png");
 };
 
 

@@ -21,7 +21,10 @@ export default function HomePage() {
   }, [currentUser, isLoading, router]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background">
+    <div
+      suppressHydrationWarning
+      className="flex min-h-screen flex-col items-center justify-center bg-background"
+    >
       <Loader2 className="h-16 w-16 animate-spin text-primary" />
       <p className="mt-4 text-xl text-foreground">Initializing Figmatic...</p>
     </div>
